@@ -253,9 +253,6 @@ def setup_admin():
         "SELECT id FROM users WHERE is_admin=1 LIMIT 1"
     ).fetchone()
 
-    if exists:
-        return "Admin already configured.", 403
-
     if request.method == "POST":
         key = request.form.get("setup_key", "")
         username = request.form.get("username", "").strip()
