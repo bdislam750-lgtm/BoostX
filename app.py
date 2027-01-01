@@ -240,5 +240,51 @@ def order_status(order_id):
 with app.app_context():
     init_db()
 
+import hmac
+
+@app.route("/setup-admin", methods=["GET", "POST"])
+def setup_admin():
+    setup_key = os.environ.get("ADMIN_SETUP_KEY", "")
+
+    if not setup_key:
+        return "Admin setup is disabled.", 503
+
+    exists = db().execute(
+        "SELECT id FROM users WHERE is_admin=1 LIMIT 1"
+    ).fetchone()
+
+    if exists:
+        return "Admin already configured.", 403
+
+    if request.method == "POST":
+        key = request.form.get("setup_key", "")
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if not hmac.compare_digest(key, setup_key):
+            flash("Invalid setup key.", "error")
+        elif len(username) < 3 or len(password) < 12:
+            flash("Username needs 3+ and password 12+ characters.", "error")
+        else:
+            try:
+                db().execute(
+                    """INSERT INTO users
+                    (username, password_hash, is_admin)
+                    VALUES (?, ?, 1)""",
+                    (username, generate_password_hash(password))
+                )
+                db().commit()
+                session.clear()
+                session["user_id"] = db().execute(
+                    "SELECT id FROM users WHERE username=?", (username,)
+                ).fetchone()["id"]
+                session["is_admin"] = True
+                return redirect(url_for("admin"))
+            except sqlite3.IntegrityError:
+                db().rollback()
+                flash("Username already exists.", "error")
+
+    return render_template("admin_setup.html")
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
