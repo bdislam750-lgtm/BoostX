@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +8,13 @@
 </head>
 <body>
 <h1>BoostX Admin Setup</h1>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+    <p style="color:red;">{{ message }}</p>
+  {% endfor %}
+{% endwith %}
+
 <form method="POST">
   <input name="username" placeholder="Admin username" required>
   <input name="password" type="password"
