@@ -1,1 +1,61 @@
-{% extends "base.html" %}{% block content %}<div class="auth card"><p class="eyebrow">WALLET</p><h1>Request a top-up</h1><p class="muted">Payments are manually verified by an administrator in this starter version.</p><form method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><label>Amount (BDT)<input type="number" name="amount" min="100" max="500000" step="0.01" required></label><label>Payment method<input name="method" placeholder="Bank / mobile payment" required></label><label>Transaction reference<input name="reference" required></label><button class="btn">Submit for verification</button></form></div>{% endblock %}
+্
+{% extends "base.html" %}
+{% block content %}
+
+<div class="auth card">
+  <p class="eyebrow">BOOSTX WALLET</p>
+  <h1>Add Funds</h1>
+
+  <p class="muted">
+    Send money to one of the numbers below and submit your Transaction ID.
+  </p>
+
+  <div class="card">
+    <h3>bKash Personal</h3>
+    <h2>01320344380</h2>
+    <button type="button" onclick="navigator.clipboard.writeText('01320344380')">
+      Copy bKash Number
+    </button>
+    <p class="muted">Payment type: Send Money</p>
+  </div>
+
+  <div class="card">
+    <h3>Nagad Personal</h3>
+    <h2>01753791078</h2>
+    <button type="button" onclick="navigator.clipboard.writeText('01753791078')">
+      Copy Nagad Number
+    </button>
+    <p class="muted">Payment type: Send Money</p>
+  </div>
+
+  <form method="post">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+    <label>Amount (BDT)
+      <input type="number" name="amount"
+        min="100" max="500000" step="0.01" required>
+    </label>
+
+    <label>Payment Method
+      <select name="method" required>
+        <option value="">Select payment method</option>
+        <option value="bKash">bKash</option>
+        <option value="Nagad">Nagad</option>
+      </select>
+    </label>
+
+    <label>Transaction ID
+      <input name="reference" required>
+    </label>
+
+    <button class="btn" type="submit">
+      Submit Payment
+    </button>
+  </form>
+
+  <p class="muted">
+    Your balance will be credited after admin verification.
+  </p>
+</div>
+
+{% endblock %}
