@@ -27,4 +27,6 @@ Restart the server and sign in again. The Admin link will appear.
 - Attach a Render persistent disk mounted at `/var/data` before relying on SQLite data.
 
 ## Important before public launch
-This is a starter, not a production-ready payment platform. Add CSRF protection, rate limiting, email verification/password reset, audit logs, backups, secure admin provisioning, and a real payment gateway with server-side verification. Do not store payment PINs, passwords, or OTPs. Only offer legitimate marketing and promotion services; do not promise fake followers, likes, views, or engagement.
+The admin setup endpoint is one-time only and refuses to create another admin after an admin account exists. Admins can approve or reject pending top-up requests. POST forms include CSRF protection.
+
+This is still a starter, not a production-ready payment platform. Add CSRF protection, rate limiting, email verification/password reset, audit logs, backups, secure admin provisioning, and a real payment gateway with server-side verification. Do not store payment PINs, passwords, or OTPs. Only offer legitimate marketing and promotion services; do not promise fake followers, likes, views, or engagement.

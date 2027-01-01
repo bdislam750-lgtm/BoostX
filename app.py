@@ -1,4 +1,4 @@
-import os, sqlite3
+import os, sqlite3, secrets
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -13,7 +13,22 @@ def serve_static(filename):
 
     return send_from_directory(".", filename)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-before-deploying")
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("RENDER", "") == "true")
 DB_PATH = os.environ.get("DATABASE_PATH", "boostx.db")
+
+@app.before_request
+def protect_post_requests():
+    if request.method == "POST":
+        submitted = request.form.get("_csrf_token", "")
+        expected = session.get("_csrf_token", "")
+        if not submitted or not expected or not secrets.compare_digest(submitted, expected):
+            return "Invalid or expired form token. Please go back, refresh, and try again.", 400
+
+@app.context_processor
+def inject_csrf_token():
+    if "_csrf_token" not in session:
+        session["_csrf_token"] = secrets.token_urlsafe(32)
+    return {"csrf_token": session["_csrf_token"]}
 
 def db():
     if "db" not in g:
@@ -226,6 +241,17 @@ def approve_payment(payment_id):
         flash("Payment approved and balance credited.", "success")
     return redirect(url_for("admin"))
 
+@app.route("/admin/payment/<int:payment_id>/reject", methods=["POST"])
+@login_required
+@admin_required
+def reject_payment(payment_id):
+    payment = db().execute("SELECT id FROM payments WHERE id=? AND status='Pending'", (payment_id,)).fetchone()
+    if payment:
+        db().execute("UPDATE payments SET status='Rejected' WHERE id=? AND status='Pending'", (payment_id,))
+        db().commit()
+        flash("Payment request rejected. No balance was added.", "success")
+    return redirect(url_for("admin"))
+
 @app.route("/admin/order/<int:order_id>/status", methods=["POST"])
 @login_required
 @admin_required
@@ -252,6 +278,9 @@ def setup_admin():
     exists = db().execute(
         "SELECT id FROM users WHERE is_admin=1 LIMIT 1"
     ).fetchone()
+
+    if exists:
+        return "Admin already configured. Use the normal admin login.", 403
 
     if request.method == "POST":
         key = request.form.get("setup_key", "")
