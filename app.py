@@ -3,7 +3,15 @@ from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g
 from werkzeug.security import generate_password_hash, check_password_hash
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder=".", static_folder=None)
+@app.route("/static/<path:filename>", endpoint="static")
+def serve_static(filename):
+    from flask import send_from_directory, abort
+
+    if filename not in ("style.css", "app.js"):
+        abort(404)
+
+    return send_from_directory(".", filename)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-before-deploying")
 DB_PATH = os.environ.get("DATABASE_PATH", "boostx.db")
 
