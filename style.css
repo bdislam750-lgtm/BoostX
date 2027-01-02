@@ -455,3 +455,94 @@ footer {
         font-size: 21px;
     }
 }
+
+/* Service Admin Cards */
+
+.service-admin-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin: 20px 0 35px;
+}
+
+.service-admin-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
+    min-width: 0;
+}
+
+.service-admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.service-admin-header h3 {
+    margin: 5px 0;
+}
+
+.status-active,
+.status-inactive {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.status-active {
+    color: #25d69a;
+    background: rgba(37,214,154,.12);
+}
+
+.status-inactive {
+    color: #ff8995;
+    background: rgba(255,80,100,.12);
+}
+
+.service-admin-card input,
+.service-admin-card textarea {
+    width: 100%;
+}
+
+.service-admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.service-admin-actions form {
+    margin: 0;
+}
+
+.delete-btn {
+    background: #d94355;
+}
+
+.delete-btn:hover {
+    background: #b92f42;
+}
+
+@media (max-width: 700px) {
+    .service-admin-list {
+        grid-template-columns: 1fr;
+    }
+
+    .service-admin-card {
+        padding: 18px;
+    }
+
+    .service-admin-card button {
+        width: 100%;
+    }
+
+    .service-admin-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+}
