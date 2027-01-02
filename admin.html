@@ -3,13 +3,16 @@
 {% block content %}
 
 <p class="eyebrow">CONTROL ROOM</p>
-<h1>Admin dashboard</h1>
+<h1>Admin Dashboard</h1>
+
+<!-- SERVICE MANAGEMENT -->
 
 <h2>Service Management</h2>
 
 <h3>Add New Service</h3>
 
 <form method="post" action="/admin/service/add" class="panel">
+
     <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
     <label>Platform</label>
@@ -24,9 +27,9 @@
     <label>Price (BDT ৳)</label>
     <input type="number" name="price" min="0.01" step="0.01" placeholder="10.00" required>
 
-    <button type="submit">Add Service</button>
-</form>
+    <button type="submit" class="btn">Add Service</button>
 
+</form>
 
 <h3>All Services</h3>
 
@@ -49,70 +52,44 @@
         {% endif %}
     </div>
 
-    <form method="post"
-          action="/admin/service/{{ s.id }}/edit">
+    <form method="post" action="/admin/service/{{ s.id }}/edit">
 
-        <input type="hidden"
-               name="_csrf_token"
-               value="{{ csrf_token }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
         <label>Platform</label>
-        <input name="platform"
-               value="{{ s.platform }}"
-               required>
+        <input name="platform" value="{{ s.platform }}" required>
 
         <label>Service Name</label>
-        <input name="name"
-               value="{{ s.name }}"
-               required>
+        <input name="name" value="{{ s.name }}" required>
 
         <label>Description</label>
-        <textarea name="description"
-                  required>{{ s.description }}</textarea>
+        <textarea name="description" required>{{ s.description }}</textarea>
 
         <label>Price (BDT ৳)</label>
-        <input type="number"
-               name="price"
-               min="0.01"
-               step="0.01"
-               value="{{ '%.2f'|format(s.price_paisa/100) }}"
-               required>
+        <input type="number" name="price" min="0.01" step="0.01"
+               value="{{ '%.2f'|format(s.price_paisa/100) }}" required>
 
-        <button type="submit" class="btn">
-            Save Changes
-        </button>
+        <button type="submit" class="btn">Save Changes</button>
 
     </form>
 
     <div class="service-admin-actions">
 
-        <form method="post"
-              action="/admin/service/{{ s.id }}/toggle">
-
-            <input type="hidden"
-                   name="_csrf_token"
-                   value="{{ csrf_token }}">
+        <form method="post" action="/admin/service/{{ s.id }}/toggle">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
             <button type="submit" class="smallbtn">
-                {% if s.active %}
-                    Deactivate
-                {% else %}
-                    Activate
-                {% endif %}
+                {% if s.active %}Deactivate{% else %}Activate{% endif %}
             </button>
         </form>
 
         <form method="post"
               action="/admin/service/{{ s.id }}/delete"
-              onsubmit="return confirm('Delete this service?')">
+              onsubmit="return confirm('Are you sure you want to delete this service?')">
 
-            <input type="hidden"
-                   name="_csrf_token"
-                   value="{{ csrf_token }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
 
-            <button type="submit" class="smallbtn delete-btn">
-                Delete
-            </button>
+            <button type="submit" class="smallbtn delete-btn">Delete</button>
         </form>
 
     </div>
@@ -126,3 +103,215 @@
 {% endfor %}
 
 </div>
+
+
+<!-- PAYMENT MANAGEMENT -->
+
+<h2>Payment Requests</h2>
+
+<div class="tablewrap">
+
+<table>
+
+<thead>
+<tr>
+    <th>ID</th>
+    <th>User</th>
+    <th>Amount</th>
+    <th>Method</th>
+    <th>Reference</th>
+    <th>Status</th>
+    <th>Actions</th>
+</tr>
+</thead>
+
+<tbody>
+
+{% for p in payments %}
+
+<tr>
+    <td>#{{ p.id }}</td>
+    <td>{{ p.username }}</td>
+    <td>৳{{ "%.2f"|format(p.amount_paisa/100) }}</td>
+    <td>{{ p.method }}</td>
+    <td>{{ p.reference }}</td>
+    <td>{{ p.status }}</td>
+
+    <td>
+
+        {% if p.status == "Pending" %}
+
+        <form method="post" action="/admin/payment/{{ p.id }}/approve">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="smallbtn">Approve</button>
+        </form>
+
+        <form method="post" action="/admin/payment/{{ p.id }}/reject"
+              onsubmit="return confirm('Reject this payment?')">
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="smallbtn delete-btn">Reject</button>
+        </form>
+
+        {% else %}
+
+        <span class="muted">Processed</span>
+
+        {% endif %}
+
+    </td>
+</tr>
+
+{% else %}
+
+<tr>
+    <td colspan="7">No payment requests found.</td>
+</tr>
+
+{% endfor %}
+
+</tbody>
+</table>
+
+</div>
+
+
+<!-- ORDER MANAGEMENT -->
+
+<h2>Order Management</h2>
+
+<div class="tablewrap">
+
+<table>
+
+<thead>
+<tr>
+    <th>Order ID</th>
+    <th>User</th>
+    <th>Service</th>
+    <th>Target URL</th>
+    <th>Quantity</th>
+    <th>Total</th>
+    <th>Status</th>
+    <th>Update</th>
+</tr>
+</thead>
+
+<tbody>
+
+{% for o in orders %}
+
+<tr>
+
+    <td>#{{ o.id }}</td>
+
+    <td>{{ o.username }}</td>
+
+    <td>{{ o.service_name }}</td>
+
+    <td>
+        <a href="{{ o.target_url }}" target="_blank" rel="noopener noreferrer">
+            Open Link
+        </a>
+    </td>
+
+    <td>{{ o.quantity }}</td>
+
+    <td>৳{{ "%.2f"|format(o.total_paisa/100) }}</td>
+
+    <td>{{ o.status }}</td>
+
+    <td>
+
+        <form method="post" action="/admin/order/{{ o.id }}/status">
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+            <select name="status" required>
+
+                {% for st in ["Pending", "Processing", "Completed", "Cancelled"] %}
+
+                <option value="{{ st }}"
+                    {% if o.status == st %}selected{% endif %}>
+                    {{ st }}
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+            <button type="submit" class="smallbtn">Save Status</button>
+
+        </form>
+
+    </td>
+
+</tr>
+
+{% else %}
+
+<tr>
+    <td colspan="8">No orders found.</td>
+</tr>
+
+{% endfor %}
+
+</tbody>
+</table>
+
+</div>
+
+
+<!-- USER MANAGEMENT -->
+
+<h2>User Management</h2>
+
+<div class="tablewrap">
+
+<table>
+
+<thead>
+<tr>
+    <th>ID</th>
+    <th>Username</th>
+    <th>Balance</th>
+    <th>Account Type</th>
+</tr>
+</thead>
+
+<tbody>
+
+{% for u in users %}
+
+<tr>
+
+    <td>{{ u.id }}</td>
+
+    <td>{{ u.username }}</td>
+
+    <td>৳{{ "%.2f"|format(u.balance/100) }}</td>
+
+    <td>
+        {% if u.is_admin %}
+            <span class="status-active">Admin</span>
+        {% else %}
+            <span class="status-inactive">User</span>
+        {% endif %}
+    </td>
+
+</tr>
+
+{% else %}
+
+<tr>
+    <td colspan="4">No users found.</td>
+</tr>
+
+{% endfor %}
+
+</tbody>
+</table>
+
+</div>
+
+{% endblock %}
