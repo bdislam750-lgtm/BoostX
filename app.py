@@ -1,7 +1,9 @@
+
 import os
 import secrets
 import hmac
 from functools import wraps
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -73,6 +75,26 @@ def close_db(_):
     conn = g.pop("db", None)
     if conn:
         conn.close()
+
+
+# Price conversion
+
+def price_to_paisa(value):
+    try:
+        amount = Decimal(str(value)).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+
+    if not amount.is_finite() or amount <= 0:
+        return None
+
+    if amount > Decimal("1000000"):
+        return None
+
+    return int(amount * 100)
 
 
 # Static files
@@ -519,12 +541,158 @@ def admin():
            FROM users ORDER BY id"""
     ).fetchall()
 
+    services = db().execute(
+        """SELECT * FROM services
+           ORDER BY id DESC"""
+    ).fetchall()
+
     return render_template(
         "admin.html",
         orders=orders,
         payments=payments,
-        users=users
+        users=users,
+        services=services
     )
+
+
+# Add new service
+
+@app.route("/admin/service/add", methods=["POST"])
+@login_required
+@admin_required
+def add_service():
+    platform = request.form.get("platform", "").strip()
+    name = request.form.get("name", "").strip()
+    description = request.form.get("description", "").strip()
+    price = price_to_paisa(request.form.get("price", ""))
+
+    if (
+        not platform
+        or not name
+        or not description
+        or len(platform) > 100
+        or len(name) > 200
+        or len(description) > 2000
+        or price is None
+    ):
+        flash("Please enter valid service information and price.", "error")
+        return redirect(url_for("admin"))
+
+    db().execute(
+        """INSERT INTO services
+           (platform, name, description, price_paisa, active)
+           VALUES (?, ?, ?, ?, TRUE)""",
+        (platform, name, description, price)
+    )
+    db().commit()
+
+    flash("New service added successfully.", "success")
+    return redirect(url_for("admin"))
+
+
+# Edit service
+
+@app.route("/admin/service/<int:service_id>/edit", methods=["POST"])
+@login_required
+@admin_required
+def edit_service(service_id):
+    platform = request.form.get("platform", "").strip()
+    name = request.form.get("name", "").strip()
+    description = request.form.get("description", "").strip()
+    price = price_to_paisa(request.form.get("price", ""))
+
+    if (
+        not platform
+        or not name
+        or not description
+        or len(platform) > 100
+        or len(name) > 200
+        or len(description) > 2000
+        or price is None
+    ):
+        flash("Invalid service information or price.", "error")
+        return redirect(url_for("admin"))
+
+    cur = db().execute(
+        """UPDATE services
+           SET platform=?, name=?, description=?, price_paisa=?
+           WHERE id=?""",
+        (platform, name, description, price, service_id)
+    )
+    db().commit()
+
+    if cur.rowcount:
+        flash("Service updated successfully.", "success")
+    else:
+        flash("Service not found.", "error")
+
+    return redirect(url_for("admin"))
+
+
+# Activate / deactivate service
+
+@app.route("/admin/service/<int:service_id>/toggle", methods=["POST"])
+@login_required
+@admin_required
+def toggle_service(service_id):
+    cur = db().execute(
+        """UPDATE services
+           SET active = NOT active
+           WHERE id=?""",
+        (service_id,)
+    )
+    db().commit()
+
+    if cur.rowcount:
+        flash("Service status updated.", "success")
+    else:
+        flash("Service not found.", "error")
+
+    return redirect(url_for("admin"))
+
+
+# Delete service safely
+
+@app.route("/admin/service/<int:service_id>/delete", methods=["POST"])
+@login_required
+@admin_required
+def delete_service(service_id):
+    service = db().execute(
+        "SELECT id FROM services WHERE id=?",
+        (service_id,)
+    ).fetchone()
+
+    if not service:
+        flash("Service not found.", "error")
+        return redirect(url_for("admin"))
+
+    existing_order = db().execute(
+        """SELECT id FROM orders
+           WHERE service_id=?
+           LIMIT 1""",
+        (service_id,)
+    ).fetchone()
+
+    if existing_order:
+        db().execute(
+            """UPDATE services
+               SET active=FALSE
+               WHERE id=?""",
+            (service_id,)
+        )
+        flash(
+            "Service has previous orders, so it was deactivated instead of deleted.",
+            "success"
+        )
+    else:
+        db().execute(
+            "DELETE FROM services WHERE id=?",
+            (service_id,)
+        )
+        flash("Service deleted successfully.", "success")
+
+    db().commit()
+    return redirect(url_for("admin"))
 
 
 # Approve payment
